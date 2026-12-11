@@ -164,8 +164,8 @@
     btnMode.onclick = () => {
         if (isGameOver) return;
         const idx = modesList.findIndex(x => x.id === vehicleMode);
-        vehicleMode = modesList[(idx + 1) % modesList.length].id;
-        saveProgress(); loadProgress(); if (isShopOpen) updateShopUI();
+        saveProgress(); vehicleMode = modesList[(idx + 1) % modesList.length].id;
+        loadProgress(); if (isShopOpen) updateShopUI();
     };
     pauseModal.onclick = () => {
         if (isGameOver || isShopOpen) return;
