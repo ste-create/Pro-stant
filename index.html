@@ -175,10 +175,9 @@ function saveProgress() {
     }
     loadProgress();
     btnMode.onclick = () => {
-        if (isGameOver) return;
         const idx = modesList.findIndex(x => x.id === vehicleMode);
         saveProgress(); vehicleMode = modesList[(idx + 1) % modesList.length].id;
-        loadProgress(); if (isShopOpen) updateShopUI();
+        loadProgress(); if (isShopOpen) updateShopUI(); document.getElementById('btnRestart').click();
     };
     pauseModal.onclick = () => {
         if (isGameOver || isShopOpen) return;
