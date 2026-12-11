@@ -155,7 +155,7 @@
         hasAutoLand = localStorage.getItem(p + "autoland") === "1";
         bestEl.textContent = bestScore; coinsEl.textContent = totalCoins;
         const m = modesList.find(x => x.id === vehicleMode) || modesList[0];
-        btnMode.textContent = m.label; btnMode.style.background = m.bg; btnMode.style.color = m.col;
+        if(btnMode)btnMode.textContent = m.label; if(btnMode)btnMode.style.background = m.bg; if(btnMode)btnMode.style.color = m.col;
         speed = vehicleMode === "moto" ? 9 : 7;
     }
     function resetAllProgress() {
@@ -188,7 +188,7 @@ function saveProgress() {
         localStorage.setItem(p + "autoland", hasAutoLand ? "1" : "0");
     }
     loadProgress();
-    btnMode.onclick = () => {
+    if(btnMode)btnMode.onclick = () => {
         const idx = modesList.findIndex(x => x.id === vehicleMode);
         saveProgress(); vehicleMode = modesList[(idx + 1) % modesList.length].id;
         loadProgress(); if (isShopOpen) updateShopUI(); document.getElementById('btnRestart').click();
