@@ -104,6 +104,7 @@
             <button id="admCoins500" style="background:#ffd700;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">+500 🪙 Монет</button>
             <button id="admCoins5000" style="background:#ff9f43;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">+5000 🪙 Монет</button>
             <button id="admTornado" style="background:#ff00ff;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">🌪️ Вызвать ТОРНАДО</button>
+        <button id="godModeBtn" onclick="toggleGodMode()">🛡️ Неуязвимость: ВЫКЛ</button>
             <button id="admMult" style="background:#2ed573;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">⚡ +1x Множитель монет</button>
             <button id="admKm" style="background:#00f2fe;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">🛣️ +1.00 км</button>
             <button id="admResetCoins" style="background:#57606f;color:#fff;padding:8px;border:none;border-radius:10px;font-weight:bold;">Обнулить монеты (0 🪙)</button>
@@ -223,7 +224,13 @@
         windAlertEl.textContent = ""; pedestrian = null; pedTimer = 260; slowMoTimer = 0; btnDodge.style.display = "none"; btnBrace.style.display = "none";
         isGameOver = false; overlay.style.display = "none"; holdUp = false; holdDown = false;
     };
-    function gameOver(r) { sfxCrash();
+    let isGodMode = false;
+function toggleGodMode() {
+    isGodMode = !isGodMode;
+    const btn = document.getElementById('godModeBtn');
+    if (btn) btn.textContent = isGodMode ? '🛡️ Неуязвимость: ВКЛ' : '🛡️ Неуязвимость: ВЫКЛ';
+}
+function gameOver(r) { if (isGodMode) return; sfxCrash();
         isGameOver = true; btnBrace.style.display = "none"; btnDodge.style.display = "none";
         crashReasonEl.textContent = r; finalScoreEl.textContent = "Счёт: " + Math.floor(score); earnedCoinsEl.textContent = "Заработано: +" + runCoins + " 🪙";
         if (score > bestScore) { bestScore = Math.floor(score); bestEl.textContent = bestScore; saveProgress(); } overlay.style.display = "flex";
