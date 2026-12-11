@@ -103,6 +103,7 @@
             <button id="admCoins500" style="background:#ffd700;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">+500 🪙 Монет</button>
             <button id="admCoins5000" style="background:#ff9f43;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">+5000 🪙 Монет</button>
             <button id="admTornado" style="background:#ff00ff;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">🌪️ Вызвать ТОРНАДО</button>
+            <button id="admMult" style="background:#2ed573;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">⚡ +1x Множитель монет</button>
             <button id="admKm" style="background:#00f2fe;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">🛣️ +1.00 км</button>
             <button id="admResetCoins" style="background:#57606f;color:#fff;padding:8px;border:none;border-radius:10px;font-weight:bold;">Обнулить монеты (0 🪙)</button>
             <button id="admClose" style="background:#ff4757;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">ЗАКРЫТЬ</button>
@@ -285,7 +286,7 @@
         score += 0.15 * mult * timeScale; speed = (vehicleMode === "moto" ? 9 : 7) + Math.floor(score / 150) * 0.5;
         const cur = Math.floor(score); scoreEl.textContent = cur;
         const ms = Math.floor(cur / 100);
-        if (ms > lastCoinMilestone) { const g = (ms - lastCoinMilestone) * coinMultiplier; totalCoins += g; runCoins += g; lastCoinMilestone = ms; saveProgress(); }
+        if (ms > lastCoinMilestone) { const g = (ms - lastCoinMilestone) * coinMultiplier; totalCoins += g; runCoins += g; lastCoinMilestone = ms; coinsEl.textContent = totalCoins; saveProgress(); }
     }
     function drawWheel(x, y, r) {
         ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
@@ -421,6 +422,7 @@
     document.getElementById("admCoins500").onclick = () => addAdmCoins(500);
     document.getElementById("admCoins5000").onclick = () => addAdmCoins(5000);
     document.getElementById("admResetCoins").onclick = () => { totalCoins = 0; coinsEl.textContent = 0; saveProgress(); };
+    document.getElementById("admMult").onclick = () => { coinMultiplier++; saveProgress(); };
     document.getElementById("admKm").onclick = () => { distanceKm += 1; distEl.textContent = distanceKm.toFixed(2); };
     document.getElementById("admTornado").onclick = () => { isShopOpen = false; adminModal.style.display = "none"; currentWind = { name: "ТОРНАДО", force: 0.62, color: "#ff00ff", count: 1.5 }; windPhase = 1; windTimer = 120; tornadoBraced = false; pedestrian = null; btnDodge.style.display = "none"; btnBrace.style.display = "block"; slowMoTimer = 120; };
     document.getElementById("admClose").onclick = () => { isShopOpen = false; adminModal.style.display = "none"; };
