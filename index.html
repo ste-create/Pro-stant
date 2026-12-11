@@ -105,6 +105,7 @@
             <button id="admCoins5000" style="background:#ff9f43;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">+5000 🪙 Монет</button>
             <button id="admTornado" style="background:#ff00ff;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">🌪️ Вызвать ТОРНАДО</button>
         <button id="godModeBtn" onclick="toggleGodMode()">🛡️ Неуязвимость: ВЫКЛ</button>
+        <button onclick="resetAllProgress()" style="background:#ef4444;color:#fff;">🗑️ Сбросить ВСЁ (скины, иксы, монеты)</button>
             <button id="admMult" style="background:#2ed573;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">⚡ +1x Множитель монет</button>
             <button id="admKm" style="background:#00f2fe;color:#000;padding:10px;border:none;border-radius:10px;font-weight:bold;">🛣️ +1.00 км</button>
             <button id="admResetCoins" style="background:#57606f;color:#fff;padding:8px;border:none;border-radius:10px;font-weight:bold;">Обнулить монеты (0 🪙)</button>
@@ -149,7 +150,19 @@
         btnMode.textContent = m.label; btnMode.style.background = m.bg; btnMode.style.color = m.col;
         speed = vehicleMode === "moto" ? 9 : 7;
     }
-    function saveProgress() {
+    function resetAllProgress() {
+    totalCoins = 0;
+    coinMultiplier = 1;
+    scooterColor = "#00f2fe";
+    unlocked = ["#00f2fe"];
+    skinBonus = 0;
+    hasAutoLand = false;
+    bestScore = 0;
+    saveProgress();
+    loadProgress();
+    if (typeof updateShopUI === "function" && isShopOpen) updateShopUI();
+}
+function saveProgress() {
         const p = vehicleMode + "_";
         localStorage.setItem("pro_mode", vehicleMode);
         localStorage.setItem(p + "best", bestScore);
