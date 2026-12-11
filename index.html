@@ -161,15 +161,18 @@
     function resetAllProgress() {
     ["scooter", "bike", "moto"].forEach(m => {
         const p = m + "_";
-        localStorage.removeItem(p + "best");
-        localStorage.removeItem(p + "pro_coins");
-        localStorage.removeItem(p + "mult");
-        localStorage.removeItem(p + "color");
-        localStorage.removeItem(p + "skins");
-        localStorage.removeItem(p + "bonus");
-        localStorage.removeItem(p + "autoland");
+        localStorage.setItem(p + "best", 0);
+        localStorage.setItem(p + "pro_coins", 0);
+        localStorage.setItem(p + "mult", 1);
+        localStorage.setItem(p + "color", "#00f2fe");
+        localStorage.setItem(p + "skins", JSON.stringify(["#00f2fe"]));
+        localStorage.setItem(p + "bonus", 0);
+        localStorage.setItem(p + "autoland", "0");
     });
-    loadProgress();
+    totalCoins = 0; coinMultiplier = 1; scooterColor = "#00f2fe";
+    unlocked = ["#00f2fe"]; skinBonus = 0; hasAutoLand = false; bestScore = 0;
+    if (typeof coinsEl !== "undefined") coinsEl.textContent = "0";
+    if (typeof bestEl !== "undefined") bestEl.textContent = "0";
     if (typeof updateShopUI === "function" && isShopOpen) updateShopUI();
     document.getElementById('btnRestart').click();
 }
