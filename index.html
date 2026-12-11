@@ -37,6 +37,7 @@
     <div class="top-bar">
         <button id="btnPause" class="top-btn">⏸ ПАУЗА</button>
         <button id="btnMode" class="top-btn">🛴 САМОКАТ</button>
+        <button id="btnSnd" class="top-btn" style="background:#57606f;color:#fff;">🔊</button>
         <button id="btnShop" class="top-btn">🛒 МАГАЗИН</button>
     </div>
     <div class="game-box">
@@ -187,7 +188,7 @@
     document.getElementById("btnCloseShop").onclick = () => { isShopOpen = false; shopModal.style.display = "none"; };
     document.getElementById("btnBuyMult").onclick = () => {
         const cost = coinMultiplier * 10;
-        if (totalCoins >= cost) { totalCoins -= cost; coinMultiplier++; coinsEl.textContent = totalCoins; saveProgress(); updateShopUI(); }
+        if (totalCoins >= cost) { totalCoins -= cost; coinMultiplier++; coinsEl.textContent = totalCoins + (isNight() ? ' 🌙1.5x' : ''); sfxCoin(); saveProgress(); updateShopUI(); }
     };
     document.getElementById("btnBuyAutoLand").onclick = () => {
         if (!hasAutoLand && totalCoins >= 100) { totalCoins -= 100; hasAutoLand = true; coinsEl.textContent = totalCoins; saveProgress(); updateShopUI(); }
@@ -202,13 +203,13 @@
     btnBrace.onclick = () => {
         if (currentWind.name === "ТОРНАДО" && !tornadoBraced) {
             tornadoBraced = true; slowMoTimer = 0; btnBrace.style.display = "none"; score += 50;
-            statusEl.textContent = "УСТОЯЛ! +50"; statusEl.style.color = "#ff00ff";
+            sfxDodge(); statusEl.textContent = "УСТОЯЛ! +50"; statusEl.style.color = "#ff00ff";
         }
     };
     btnDodge.onclick = () => {
         if (!pedestrian || pedestrian.dodged) return;
         if (angle >= 15) { statusEl.textContent = "ОПУСТИ КОЛЕСО!"; statusEl.style.color = "#ff4757"; }
-        else { pedestrian.dodged = true; slowMoTimer = 0; btnDodge.style.display = "none"; statusEl.textContent = "✅ ОБЪЕХАЛ!"; statusEl.style.color = "#7bed9f"; }
+        else { pedestrian.dodged = true; slowMoTimer = 0; btnDodge.style.display = "none"; sfxDodge(); statusEl.textContent = "✅ ОБЪЕХАЛ!"; statusEl.style.color = "#7bed9f"; }
     };
     btnDodge.ontouchstart = e => { e.preventDefault(); btnDodge.onclick(); }; btnBrace.ontouchstart = e => { e.preventDefault(); btnBrace.onclick(); };
     const bindBtn = (btn, isUp) => {
@@ -222,7 +223,7 @@
         windAlertEl.textContent = ""; pedestrian = null; pedTimer = 260; slowMoTimer = 0; btnDodge.style.display = "none"; btnBrace.style.display = "none";
         isGameOver = false; overlay.style.display = "none"; holdUp = false; holdDown = false;
     };
-    function gameOver(r) {
+    function gameOver(r) { sfxCrash();
         isGameOver = true; btnBrace.style.display = "none"; btnDodge.style.display = "none";
         crashReasonEl.textContent = r; finalScoreEl.textContent = "Счёт: " + Math.floor(score); earnedCoinsEl.textContent = "Заработано: +" + runCoins + " 🪙";
         if (score > bestScore) { bestScore = Math.floor(score); bestEl.textContent = bestScore; saveProgress(); } overlay.style.display = "flex";
@@ -234,7 +235,7 @@
             if (windTimer <= 0) {
                 if (distanceKm >= 4 && Math.random() < 0.5) currentWind = { name: "ТОРНАДО", force: 0.62, color: "#ff00ff", count: 1.5 };
                 else currentWind = windTypes[Math.floor(Math.random() * windTypes.length)];
-                windPhase = 1; windTimer = 120;
+                windPhase = 1; windTimer = 120; sfxWarn();
                 if (currentWind.name === "ТОРНАДО") { tornadoBraced = false; pedestrian = null; btnDodge.style.display = "none"; btnBrace.style.display = "block"; slowMoTimer = 120; }
             }
         } else if (windPhase === 1) {
@@ -268,7 +269,7 @@
             if (pedestrian.x < -50) { pedestrian = null; btnDodge.style.display = "none"; }
         }
         const isBike = vehicleMode === "bike", isMoto = vehicleMode === "moto";
-        if (holdUp) angularVel += (isMoto ? 0.68 : (isBike ? 0.48 : 0.55));
+        if (holdUp && ++engTick % 6 === 0) playTone(vehicleMode === 'moto' ? 110 + angle : 180 + angle * 1.5, vehicleMode === 'moto' ? 'sawtooth' : 'triangle', 0.06, 0.03); if (holdUp) angularVel += (isMoto ? 0.68 : (isBike ? 0.48 : 0.55));
         if (holdDown) angularVel -= (isMoto ? 0.92 : (isBike ? 0.58 : 0.65));
         angularVel += windForce * (isMoto ? 0.7 : 1);
         if (angle > 0 && angle < 22) angularVel -= (isMoto ? 0.16 : (isBike ? 0.11 : 0.14));
@@ -286,7 +287,7 @@
         score += 0.15 * mult * timeScale; speed = (vehicleMode === "moto" ? 9 : 7) + Math.floor(score / 150) * 0.5;
         const cur = Math.floor(score); scoreEl.textContent = cur;
         const ms = Math.floor(cur / 100);
-        if (ms > lastCoinMilestone) { const g = (ms - lastCoinMilestone) * coinMultiplier; totalCoins += g; runCoins += g; lastCoinMilestone = ms; coinsEl.textContent = totalCoins; saveProgress(); }
+        if (ms > lastCoinMilestone) { const nightMult = isNight() ? 1.5 : 1; const g = Math.round((ms - lastCoinMilestone) * coinMultiplier * nightMult); totalCoins += g; runCoins += g; lastCoinMilestone = ms; coinsEl.textContent = totalCoins; saveProgress(); }
     }
     function drawWheel(x, y, r) {
         ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
@@ -303,7 +304,15 @@
         ctx.globalAlpha = 1; skinSparks = skinSparks.filter(s => s.life > 0);
     }
     function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const night = isNight();
+        ctx.fillStyle = night ? "#070913" : "#1a1a2e";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (night) {
+            ctx.fillStyle = "#fff";
+            stars.forEach(st => { ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill(); });
+            ctx.fillStyle = "#feca57"; ctx.beginPath(); ctx.arc(710, 52, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#070913"; ctx.beginPath(); ctx.arc(702, 47, 17, 0, Math.PI * 2); ctx.fill();
+        }
         buildings.forEach(b => {
             ctx.fillStyle = "#16213e"; ctx.fillRect(b.x, groundY - 10 - b.h, b.w, b.h);
             ctx.fillStyle = "rgba(255, 215, 0, 0.25)";
@@ -321,7 +330,14 @@
         ctx.strokeStyle = "#00f2fe"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, groundY - 10); ctx.lineTo(canvas.width, groundY - 10); ctx.stroke();
         ctx.strokeStyle = currentWind.color || "rgba(0, 242, 254, 0.35)"; ctx.lineWidth = 2;
         windParticles.forEach(p => { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.len, p.y); ctx.stroke(); });
-        drawSkinEffects(); if (skinBonus > 0) { ctx.shadowColor = scooterColor; ctx.shadowBlur = 12; } if (vehicleMode === "moto") {
+        drawSkinEffects(); if (skinBonus > 0) { ctx.shadowColor = scooterColor; ctx.shadowBlur = 12; }         if (isNight() && !isGameOver) {
+            ctx.save(); ctx.translate(220, groundY - 14); ctx.rotate((-angle * Math.PI) / 180);
+            const grad = ctx.createLinearGradient(110, -45, 360, -10);
+            grad.addColorStop(0, "rgba(255, 250, 190, 0.45)"); grad.addColorStop(1, "rgba(255, 250, 190, 0)");
+            ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(105, -50); ctx.lineTo(360, -95); ctx.lineTo(360, 25); ctx.lineTo(105, -35); ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+        if (vehicleMode === "moto") {
       ctx.save(); ctx.translate(220, groundY - 14); ctx.rotate((-angle * Math.PI) / 180);
       drawWheel(0, 0, 30); drawWheel(135, 0, 30);
       ctx.strokeStyle = "#888"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22, -16); ctx.stroke();
@@ -426,6 +442,30 @@
     document.getElementById("admKm").onclick = () => { distanceKm += 1; distEl.textContent = distanceKm.toFixed(2); };
     document.getElementById("admTornado").onclick = () => { isShopOpen = false; adminModal.style.display = "none"; currentWind = { name: "ТОРНАДО", force: 0.62, color: "#ff00ff", count: 1.5 }; windPhase = 1; windTimer = 120; tornadoBraced = false; pedestrian = null; btnDodge.style.display = "none"; btnBrace.style.display = "block"; slowMoTimer = 120; };
     document.getElementById("admClose").onclick = () => { isShopOpen = false; adminModal.style.display = "none"; };
+        let sndOn = true, audioCtx = null, engTick = 0;
+    const btnSnd = document.getElementById("btnSnd");
+    btnSnd.onclick = () => { sndOn = !sndOn; btnSnd.textContent = sndOn ? "🔊" : "🔇"; };
+    function playTone(freq, type, dur, vol = 0.08, slide = 0) {
+        if (!sndOn) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            if (slide) o.frequency.exponentialRampToValueAtTime(slide, audioCtx.currentTime + dur);
+            g.gain.setValueAtTime(vol, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + dur);
+        } catch(e) {}
+    }
+    const sfxCoin = () => { playTone(980, "sine", 0.08, 0.09); setTimeout(() => playTone(1320, "sine", 0.14, 0.09), 70); };
+    const sfxWarn = () => playTone(440, "triangle", 0.22, 0.09, 660);
+    const sfxDodge = () => playTone(520, "sine", 0.16, 0.09, 880);
+    const sfxCrash = () => playTone(160, "sawtooth", 0.35, 0.12, 45);
+    function isNight() { return Math.floor(distanceKm / 5) % 2 === 1; }
+    let stars = Array.from({length: 28}, () => ({ x: Math.random() * 800, y: 15 + Math.random() * 140, r: 1 + Math.random() * 1.8 }));
+
     function loop() { update(); draw(); requestAnimationFrame(loop); }
     loop();
 </script>
