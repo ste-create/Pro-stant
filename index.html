@@ -75,11 +75,15 @@
             </div>
             <div class="shop-item">
                 <div>Скины (бонус к очкам):</div>
-                <div class="skin-grid">
-                    <button class="skin-btn" data-color="#00f2fe" data-bonus="0" style="background:#00f2fe;color:#000;">Неон</button>
-                    <button class="skin-btn" data-color="#ffd700" data-price="100" data-bonus="1" style="background:#ffd700;color:#000;">Золото 100</button>
-                    <button class="skin-btn" data-color="#ff4757" data-price="250" data-bonus="2" style="background:#ff4757;color:#fff;">Дракон 250</button>
-                    <button class="skin-btn" data-color="#a55eea" data-price="500" data-bonus="4" style="background:#a55eea;color:#fff;">Плазма 500</button>
+                                <div class="skin-grid" style="max-height:145px;overflow-y:auto;padding-right:2px;">
+                    <button class="skin-btn" data-name="Неон " data-color="#00f2fe" data-bonus="0" style="background:#00f2fe;color:#000;">Неон (+0)</button>
+                    <button class="skin-btn" data-name="Лайм " data-color="#2ed573" data-price="50" data-bonus="1" style="background:#2ed573;color:#000;">Лайм 50 (+1)</button>
+                    <button class="skin-btn" data-name="Золото " data-color="#ffd700" data-price="100" data-bonus="1" style="background:#ffd700;color:#000;">Золото 100 (+1)</button>
+                    <button class="skin-btn" data-name="Дракон " data-color="#ff4757" data-price="250" data-bonus="2" style="background:#ff4757;color:#fff;">Дракон 250 (+2)</button>
+                    <button class="skin-btn" data-name="Плазма " data-color="#a55eea" data-price="500" data-bonus="4" style="background:#a55eea;color:#fff;">Плазма 500 (+4)</button>
+                    <button class="skin-btn" data-name="Кибер " data-color="#ff00ff" data-price="1000" data-bonus="6" style="background:#ff00ff;color:#fff;">Кибер 1000 (+6)</button>
+                    <button class="skin-btn" data-name="Изумруд " data-color="#1abc9c" data-price="2000" data-bonus="8" style="background:#1abc9c;color:#000;">Изумруд 2000 (+8)</button>
+                    <button class="skin-btn" data-name="Космос " data-color="#f39c12" data-price="5000" data-bonus="12" style="background:#f39c12;color:#000;">Космос 5000 (+12)</button>
                 </div>
             </div>
             <button id="btnCloseShop" style="background:#ff4757;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">ЗАКРЫТЬ</button>
@@ -164,7 +168,7 @@
         document.querySelectorAll(".skin-btn").forEach(b => {
             const col = b.dataset.color, pr = b.dataset.price;
             b.style.outline = (unlocked.includes(col) && scooterColor === col) ? "3px solid #fff" : "none";
-            if (pr) b.textContent = unlocked.includes(col) ? (scooterColor === col ? "✅ Выбран" : "Выбрать") : (b.dataset.name || (col === "#ffd700" ? "Золото " : col === "#ff4757" ? "Дракон " : "Плазма ")) + pr;
+            if (pr) b.textContent = unlocked.includes(col) ? (scooterColor === col ? "✅ Выбран" : b.dataset.name + "Выбрать") : b.dataset.name + pr + " (+" + b.dataset.bonus + ")";
         });
     }
     document.getElementById("btnShop").onclick = () => { if (!isGameOver) { isShopOpen = true; updateShopUI(); shopModal.style.display = "flex"; } };
@@ -278,6 +282,14 @@
         ctx.save(); ctx.translate(x, y); ctx.rotate(-roadOffset * 0.1); ctx.strokeStyle = "#bbb"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(-r + 4, 0); ctx.lineTo(r - 4, 0); ctx.moveTo(0, -r + 4); ctx.lineTo(0, r - 4); ctx.stroke(); ctx.restore();
     }
+        let skinSparks = [];
+    function drawSkinEffects() {
+        if (skinBonus >= 4 && angle > 10 && !isGameOver && !isPaused && !isShopOpen && Math.random() < 0.65) {
+            skinSparks.push({ x: 218, y: groundY - 8 - Math.random() * 10, vx: -4 - Math.random() * 4, vy: -1 - Math.random() * 2.5, life: 22 });
+        }
+        skinSparks.forEach(s => { s.x += s.vx; s.y += s.vy; s.life--; ctx.fillStyle = scooterColor; ctx.globalAlpha = s.life / 22; ctx.fillRect(s.x, s.y, 5, 5); });
+        ctx.globalAlpha = 1; skinSparks = skinSparks.filter(s => s.life > 0);
+    }
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         buildings.forEach(b => {
@@ -297,7 +309,7 @@
         ctx.strokeStyle = "#00f2fe"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, groundY - 10); ctx.lineTo(canvas.width, groundY - 10); ctx.stroke();
         ctx.strokeStyle = currentWind.color || "rgba(0, 242, 254, 0.35)"; ctx.lineWidth = 2;
         windParticles.forEach(p => { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.len, p.y); ctx.stroke(); });
-        if (vehicleMode === "moto") {
+        drawSkinEffects(); if (skinBonus > 0) { ctx.shadowColor = scooterColor; ctx.shadowBlur = 12; } if (vehicleMode === "moto") {
       ctx.save(); ctx.translate(220, groundY - 14); ctx.rotate((-angle * Math.PI) / 180);
       drawWheel(0, 0, 30); drawWheel(135, 0, 30);
       ctx.strokeStyle = "#888"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22, -16); ctx.stroke();
@@ -381,6 +393,7 @@
         if (tutIdx < tutSteps.length) renderTut();
         else { localStorage.setItem("pro_tut_done", "1"); tutModal.style.display = "none"; isShopOpen = false; }
     };
+    const _origDraw = draw; draw = () => { _origDraw(); ctx.shadowBlur = 0; };
     function loop() { update(); draw(); requestAnimationFrame(loop); }
     loop();
 </script>
