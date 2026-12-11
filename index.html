@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wheelie Stunt PRO</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+        body { background: #111; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; padding: 10px; }
+        .top-bar { width: 100%; max-width: 500px; display: flex; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+        .top-btn { padding: 10px 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; }
+        #btnPause { background: #ffa502; color: #000; }
+        #btnMode { background: #3742fa; color: #fff; }
+        #btnShop { background: #ff4757; color: #fff; }
+        .game-box { position: relative; width: 100%; max-width: 500px; border: 3px solid #00f2fe; border-radius: 16px; overflow: hidden; background: #1a1a2e; }
+        .hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; z-index: 2; }
+        #status { position: absolute; top: 42px; width: 100%; text-align: center; font-size: 20px; font-weight: 900; color: #ffd700; z-index: 2; }
+        #windAlert { position: absolute; top: 72px; width: 100%; text-align: center; font-size: 15px; font-weight: bold; z-index: 2; }
+        canvas { display: block; width: 100%; height: 280px; }
+        #coinsCorner { position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 10px; font-weight: bold; color: #ffd700; z-index: 2; }
+        #btnDodge { display: none; position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); background: #ff9f43; color: #000; font-weight: 900; font-size: 20px; padding: 15px 28px; border: 3px solid #fff; border-radius: 15px; z-index: 8; box-shadow: 0 0 20px rgba(255,159,67,0.8); }
+        #btnBrace { display: none; position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); background: #ff00ff; color: #fff; font-weight: 900; font-size: 20px; padding: 15px 28px; border: 3px solid #fff; border-radius: 15px; z-index: 9; box-shadow: 0 0 25px rgba(255,0,255,0.9); }
+        #overlay { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.85); flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 10; text-align: center; padding: 15px; }
+        #btnRestart { padding: 12px 24px; font-size: 18px; font-weight: bold; background: #2ed573; color: #000; border: none; border-radius: 12px; }
+        .controls { width: 100%; max-width: 500px; display: flex; gap: 12px; margin-top: 12px; }
+        .ctrl-btn { flex: 1; padding: 20px; font-size: 20px; font-weight: bold; border: none; border-radius: 14px; color: #fff; }
+        #btnDown { background: #ff4757; }
+        #btnUp { background: #2ed573; }
+        #shopModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 15px; }
+        .shop-box { background: #1e272e; border: 2px solid #00f2fe; border-radius: 16px; padding: 16px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+        .shop-item { background: #2f3542; padding: 10px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .skin-btn { padding: 8px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <button id="btnPause" class="top-btn">⏸ ПАУЗА</button>
+        <button id="btnMode" class="top-btn">🛴 САМОКАТ</button>
+        <button id="btnShop" class="top-btn">🛒 МАГАЗИН</button>
+    </div>
+    <div class="game-box">
+        <div class="hud">
+            <div>Очки: <span id="score">0</span></div>
+            <div>🛣️ <span id="dist">0.00</span> км</div>
+            <div>Рекорд: <span id="best">0</span></div>
+        </div>
+        <div id="status">Жми ВВЕРХ!</div>
+        <div id="windAlert"></div>
+        <canvas id="game" width="800" height="280"></canvas>
+        <div id="coinsCorner">🪙 <span id="coins">0</span></div>
+        <button id="btnDodge">ОБЪЕХАТЬ</button>
+        <button id="btnBrace">🌪️ УСТОЯТЬ</button>
+        <div id="overlay">
+            <h2 id="crashReason">Упал!</h2>
+            <p id="finalScore"></p>
+            <p id="earnedCoins" style="color:#ffd700;font-weight:bold;"></p>
+            <button id="btnRestart">ЕЩЁ РАЗ</button>
+        </div>
+    </div>
+    <div class="controls">
+        <button id="btnDown" class="ctrl-btn">ВНИЗ</button>
+        <button id="btnUp" class="ctrl-btn">ВВЕРХ</button>
+    </div>
+    <div id="shopModal">
+        <div class="shop-box">
+            <h3>🛒 Магазин (🪙 <span id="shopCoins">0</span>)</h3>
+            <div class="shop-item">
+                <div>Множитель монет (<span id="multVal">1</span>x)</div>
+                <button id="btnBuyMult" style="background:#2ed573;padding:8px;border:none;border-radius:8px;font-weight:bold;">Улучшить (<span id="multCost">10</span> 🪙)</button>
+            </div>
+            <div class="shop-item">
+                <div>Авто-посадка при прохожем</div>
+                <button id="btnBuyAutoLand" style="background:#ffa502;padding:8px;border:none;border-radius:8px;font-weight:bold;">Купить (100 🪙)</button>
+            </div>
+            <div class="shop-item">
+                <div>Скины (бонус к очкам):</div>
+                <div class="skin-grid">
+                    <button class="skin-btn" data-color="#00f2fe" data-bonus="0" style="background:#00f2fe;color:#000;">Неон</button>
+                    <button class="skin-btn" data-color="#ffd700" data-price="100" data-bonus="1" style="background:#ffd700;color:#000;">Золото 100</button>
+                    <button class="skin-btn" data-color="#ff4757" data-price="250" data-bonus="2" style="background:#ff4757;color:#fff;">Дракон 250</button>
+                    <button class="skin-btn" data-color="#a55eea" data-price="500" data-bonus="4" style="background:#a55eea;color:#fff;">Плазма 500</button>
+                </div>
+            </div>
+            <button id="btnCloseShop" style="background:#ff4757;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+<script>
+    const canvas = document.getElementById("game"), ctx = canvas.getContext("2d"), groundY = 272;
+    const scoreEl = document.getElementById("score"), distEl = document.getElementById("dist"), bestEl = document.getElementById("best"), coinsEl = document.getElementById("coins"), statusEl = document.getElementById("status");
+    const windAlertEl = document.getElementById("windAlert"), overlay = document.getElementById("overlay"), crashReasonEl = document.getElementById("crashReason"), finalScoreEl = document.getElementById("finalScore"), earnedCoinsEl = document.getElementById("earnedCoins");
+    const shopModal = document.getElementById("shopModal"), shopCoinsEl = document.getElementById("shopCoins"), multValEl = document.getElementById("multVal"), multCostEl = document.getElementById("multCost"), btnDodge = document.getElementById("btnDodge"), btnBrace = document.getElementById("btnBrace");
+    const pauseModal = document.getElementById("btnPause"), btnMode = document.getElementById("btnMode");
+
+    const windTypes = [
+        { name: "ЛЁГКИЙ ВЕТЕРОК", force: 0.22, color: "#7bed9f", count: 0.3 },
+        { name: "СИЛЬНЫЙ ВЕТЕР", force: 0.34, color: "#ffa502", count: 0.55 },
+        { name: "УРАГАННЫЙ ПОРЫВ", force: 0.46, color: "#ff4757", count: 0.85 }
+    ];
+    const modesList = [
+        { id: "scooter", label: "🛴 САМОКАТ", bg: "#00f2fe", col: "#fff" },
+        { id: "bike", label: "🚲 ВЕЛОСИПЕД", bg: "#2ed573", col: "#000" },
+        { id: "moto", label: "🏍️ МОТОЦИКЛ", bg: "#ff4757", col: "#fff" }
+    ];
+    let angle = 0, angularVel = 0, score = 0, distanceKm = 0, speed = 7, roadOffset = 0, holdUp = false, holdDown = false, isGameOver = false, isShopOpen = false, isPaused = false, lastCoinMilestone = 0, runCoins = 0;
+    let vehicleMode = localStorage.getItem("pro_mode") || "scooter";
+    let tornadoBraced = false, windTimer = 180, windPhase = 0, currentWind = windTypes[0], windForce = 0, windParticles = [];
+    let buildings = [{ x: 50, w: 75, h: 140 }, { x: 180, w: 95, h: 185 }, { x: 340, w: 65, h: 120 }, { x: 470, w: 110, h: 200 }, { x: 650, w: 80, h: 155 }, { x: 780, w: 90, h: 170 }];
+    let pedestrian = null, pedTimer = 260, slowMoTimer = 0;
+    let bestScore = 0, totalCoins = 0, coinMultiplier = 1, scooterColor = "#00f2fe", unlocked = ["#00f2fe"], skinBonus = 0, hasAutoLand = false;
+
+    function loadProgress() {
+        const p = vehicleMode + "_";
+        bestScore = +(localStorage.getItem(p + "best") || 0);
+        totalCoins = +(localStorage.getItem("pro_coins") || 0);
+        coinMultiplier = +(localStorage.getItem(p + "mult") || 1);
+        scooterColor = localStorage.getItem(p + "color") || "#00f2fe";
+        unlocked = JSON.parse(localStorage.getItem(p + "skins") || '["#00f2fe"]');
+        skinBonus = +(localStorage.getItem(p + "bonus") || 0);
+        hasAutoLand = localStorage.getItem(p + "autoland") === "1";
+        bestEl.textContent = bestScore; coinsEl.textContent = totalCoins;
+        const m = modesList.find(x => x.id === vehicleMode) || modesList[0];
+        btnMode.textContent = m.label; btnMode.style.background = m.bg; btnMode.style.color = m.col;
+        speed = vehicleMode === "moto" ? 9 : 7;
+    }
+    function saveProgress() {
+        const p = vehicleMode + "_";
+        localStorage.setItem("pro_mode", vehicleMode);
+        localStorage.setItem(p + "best", bestScore);
+        localStorage.setItem("pro_coins", totalCoins);
+        localStorage.setItem(p + "mult", coinMultiplier);
+        localStorage.setItem(p + "color", scooterColor);
+        localStorage.setItem(p + "skins", JSON.stringify(unlocked));
+        localStorage.setItem(p + "bonus", skinBonus);
+        localStorage.setItem(p + "autoland", hasAutoLand ? "1" : "0");
+    }
+    loadProgress();
+    btnMode.onclick = () => {
+        if (isGameOver) return;
+        const idx = modesList.findIndex(x => x.id === vehicleMode);
+        vehicleMode = modesList[(idx + 1) % modesList.length].id;
+        saveProgress(); loadProgress(); if (isShopOpen) updateShopUI();
+    };
+    pauseModal.onclick = () => {
+        if (isGameOver || isShopOpen) return;
+        isPaused = !isPaused;
+        pauseModal.textContent = isPaused ? "▶️ ИГРАТЬ" : "⏸ ПАУЗА";
+    };
+    function updateShopUI() {
+        shopCoinsEl.textContent = totalCoins;
+        multValEl.textContent = coinMultiplier;
+        multCostEl.textContent = coinMultiplier * 10;
+        const btnAL = document.getElementById("btnBuyAutoLand");
+        btnAL.textContent = hasAutoLand ? "✅ КУПЛЕНО" : "Купить (100 🪙)";
+        btnAL.disabled = hasAutoLand;
+        document.querySelectorAll(".skin-btn").forEach(b => {
+            const col = b.dataset.color, pr = b.dataset.price;
+            b.style.outline = (unlocked.includes(col) && scooterColor === col) ? "3px solid #fff" : "none";
+            if (pr) b.textContent = unlocked.includes(col) ? (scooterColor === col ? "✅ Выбран" : "Выбрать") : (b.dataset.name || (col === "#ffd700" ? "Золото " : col === "#ff4757" ? "Дракон " : "Плазма ")) + pr;
+        });
+    }
+    document.getElementById("btnShop").onclick = () => { if (!isGameOver) { isShopOpen = true; updateShopUI(); shopModal.style.display = "flex"; } };
+    document.getElementById("btnCloseShop").onclick = () => { isShopOpen = false; shopModal.style.display = "none"; };
+    document.getElementById("btnBuyMult").onclick = () => {
+        const cost = coinMultiplier * 10;
+        if (totalCoins >= cost) { totalCoins -= cost; coinMultiplier++; coinsEl.textContent = totalCoins; saveProgress(); updateShopUI(); }
+    };
+    document.getElementById("btnBuyAutoLand").onclick = () => {
+        if (!hasAutoLand && totalCoins >= 100) { totalCoins -= 100; hasAutoLand = true; coinsEl.textContent = totalCoins; saveProgress(); updateShopUI(); }
+    };
+    document.querySelectorAll(".skin-btn").forEach(b => {
+        b.onclick = () => {
+            const col = b.dataset.color, pr = +(b.dataset.price || 0), bon = +(b.dataset.bonus || 0);
+            if (unlocked.includes(col)) { scooterColor = col; skinBonus = bon; saveProgress(); updateShopUI(); }
+            else if (totalCoins >= pr) { totalCoins -= pr; unlocked.push(col); scooterColor = col; skinBonus = bon; coinsEl.textContent = totalCoins; saveProgress(); updateShopUI(); }
+        };
+    });
+    btnBrace.onclick = () => {
+        if (currentWind.name === "ТОРНАДО" && !tornadoBraced) {
+            tornadoBraced = true; slowMoTimer = 0; btnBrace.style.display = "none"; score += 50;
+            statusEl.textContent = "УСТОЯЛ! +50"; statusEl.style.color = "#ff00ff";
+        }
+    };
+    btnDodge.onclick = () => {
+        if (!pedestrian || pedestrian.dodged) return;
+        if (angle >= 15) { statusEl.textContent = "ОПУСТИ КОЛЕСО!"; statusEl.style.color = "#ff4757"; }
+        else { pedestrian.dodged = true; slowMoTimer = 0; btnDodge.style.display = "none"; statusEl.textContent = "✅ ОБЪЕХАЛ!"; statusEl.style.color = "#7bed9f"; }
+    };
+    btnDodge.ontouchstart = e => { e.preventDefault(); btnDodge.onclick(); }; btnBrace.ontouchstart = e => { e.preventDefault(); btnBrace.onclick(); };
+    const bindBtn = (btn, isUp) => {
+        const s = e => { e.preventDefault(); if (isUp) holdUp = true; else holdDown = true; };
+        const r = e => { e.preventDefault(); if (isUp) holdUp = false; else holdDown = false; };
+        btn.addEventListener("touchstart", s); btn.addEventListener("touchend", r); btn.addEventListener("mousedown", s); btn.addEventListener("mouseup", r);
+    };
+    bindBtn(document.getElementById("btnUp"), true); bindBtn(document.getElementById("btnDown"), false);
+    document.getElementById("btnRestart").onclick = () => {
+        angle = 0; angularVel = 0; score = 0; distanceKm = 0; distEl.textContent = "0.00"; speed = (vehicleMode === "moto" ? 9 : 7); lastCoinMilestone = 0; runCoins = 0; windTimer = 180; windPhase = 0; windForce = 0; windParticles = []; tornadoBraced = false;
+        windAlertEl.textContent = ""; pedestrian = null; pedTimer = 260; slowMoTimer = 0; btnDodge.style.display = "none"; btnBrace.style.display = "none";
+        isGameOver = false; overlay.style.display = "none"; holdUp = false; holdDown = false;
+    };
+    function gameOver(r) {
+        isGameOver = true; btnBrace.style.display = "none"; btnDodge.style.display = "none";
+        crashReasonEl.textContent = r; finalScoreEl.textContent = "Счёт: " + Math.floor(score); earnedCoinsEl.textContent = "Заработано: +" + runCoins + " 🪙";
+        if (score > bestScore) { bestScore = Math.floor(score); bestEl.textContent = bestScore; saveProgress(); } overlay.style.display = "flex";
+    }
+    function updateWind() {
+        windTimer--;
+        if (windPhase === 0) {
+            windAlertEl.textContent = ""; windForce = 0; tornadoBraced = false; btnBrace.style.display = "none";
+            if (windTimer <= 0) {
+                if (distanceKm >= 4 && Math.random() < 0.5) currentWind = { name: "ТОРНАДО", force: 0.62, color: "#ff00ff", count: 1.5 };
+                else currentWind = windTypes[Math.floor(Math.random() * windTypes.length)];
+                windPhase = 1; windTimer = 120;
+                if (currentWind.name === "ТОРНАДО") { tornadoBraced = false; pedestrian = null; btnDodge.style.display = "none"; btnBrace.style.display = "block"; slowMoTimer = 120; }
+            }
+        } else if (windPhase === 1) {
+            windAlertEl.textContent = "⚠️ СЕЙЧАС БУДЕТ " + currentWind.name + " (" + Math.ceil(windTimer / 60) + " с)!"; windAlertEl.style.color = currentWind.color;
+            if (windTimer <= 0) {
+                btnBrace.style.display = "none";
+                if (currentWind.name === "ТОРНАДО" && !tornadoBraced) { gameOver("СДУЛО ТОРНАДО!"); return; }
+                windPhase = 2; windTimer = 115;
+            }
+        } else if (windPhase === 2) {
+            if (angle < 8 && !holdUp) { windForce = 0; windAlertEl.textContent = "🛡️ УДЕРЖАЛСЯ! СТОИШЬ НА ДВУХ КОЛЁСАХ"; windAlertEl.style.color = "#70a1ff"; }
+            else { windForce = currentWind.force; windAlertEl.textContent = "💨 ДУЕТ " + currentWind.name + "!"; windAlertEl.style.color = currentWind.color; }
+            if (Math.random() < currentWind.count) windParticles.push({ x: 830, y: 25 + Math.random() * 235, len: 50 + Math.random() * 70, spd: 18 + Math.random() * 14 });
+            if (windTimer <= 0) { windPhase = 0; windTimer = 200 + Math.floor(Math.random() * 160); }
+        }
+        windParticles.forEach(p => p.x -= p.spd); windParticles = windParticles.filter(p => p.x + p.len > 0);
+    }
+    function update() {
+        if (isGameOver || isShopOpen || isPaused) return;
+        let timeScale = 1;
+        if (slowMoTimer > 0) { slowMoTimer--; timeScale = 0.08; if (slowMoTimer === 0) { btnDodge.style.display = "none"; btnBrace.style.display = "none"; } }
+        roadOffset = (roadOffset + speed * timeScale) % 60;
+        buildings.forEach(b => { b.x -= speed * 0.25 * timeScale; if (b.x + b.w < 0) b.x = canvas.width + 20 + Math.random() * 40; });
+        updateWind();
+        pedTimer -= timeScale;
+        if (!pedestrian && pedTimer <= 0 && !(currentWind.name === "ТОРНАДО" && windPhase > 0)) { pedestrian = { x: canvas.width + 40, dodged: false, triggered: false }; const kmFactor = Math.min(distanceKm * 6, 60); pedTimer = Math.max(240, (320 - kmFactor) + Math.random() * 140); }
+        if (pedestrian) {
+            pedestrian.x -= speed * timeScale;
+            if (pedestrian.x < 420 && pedestrian.x > 260 && !pedestrian.triggered && !pedestrian.dodged) { pedestrian.triggered = true; slowMoTimer = 90; btnDodge.style.display = "block"; if (hasAutoLand && angle > 0) { angle = 0; angularVel = 0; holdUp = false; } }
+            if (!pedestrian.dodged && pedestrian.x < 255 && pedestrian.x > 205) { btnDodge.style.display = "none"; gameOver("Сбил прохожего!"); return; }
+            if (pedestrian.x < -50) { pedestrian = null; btnDodge.style.display = "none"; }
+        }
+        const isBike = vehicleMode === "bike", isMoto = vehicleMode === "moto";
+        if (holdUp) angularVel += (isMoto ? 0.68 : (isBike ? 0.48 : 0.55));
+        if (holdDown) angularVel -= (isMoto ? 0.92 : (isBike ? 0.58 : 0.65));
+        angularVel += windForce * (isMoto ? 0.7 : 1);
+        if (angle > 0 && angle < 22) angularVel -= (isMoto ? 0.16 : (isBike ? 0.11 : 0.14));
+        else if (angle >= 22) angularVel += (isMoto ? 0.26 : (isBike ? 0.14 : 0.18));
+        angularVel *= (isMoto ? 0.91 : (isBike ? 0.935 : 0.92));
+        angle += angularVel * timeScale;
+        if (angle <= 0) { angle = 0; if (angularVel < 0) angularVel = 0; }
+        if (angle >= 90) { gameOver(windPhase === 2 ? "Сдуло: " + currentWind.name + "!" : "Перевернулся назад!"); return; }
+        let mult = 1;
+        if (angle > 55 && angle < 85) { mult = 3 + skinBonus; statusEl.textContent = "🔥 ЭКСТРИМ! +" + mult + "x"; statusEl.style.color = "#ff4757"; }
+        else if (angle >= 25) { mult = 2 + skinBonus; statusEl.textContent = "⚡ КРУТО! +" + mult + "x"; statusEl.style.color = "#ffd700"; }
+        else if (angle > 5) { statusEl.textContent = "БАЛАНС"; statusEl.style.color = "#7bed9f"; }
+        else if (slowMoTimer === 0) { statusEl.textContent = "Жми ВВЕРХ!"; statusEl.style.color = "#aaa"; }
+        distanceKm += (speed * timeScale) / 2500; distEl.textContent = distanceKm.toFixed(2);
+        score += 0.15 * mult * timeScale; speed = (vehicleMode === "moto" ? 9 : 7) + Math.floor(score / 150) * 0.5;
+        const cur = Math.floor(score); scoreEl.textContent = cur;
+        const ms = Math.floor(cur / 100);
+        if (ms > lastCoinMilestone) { const g = (ms - lastCoinMilestone) * coinMultiplier; totalCoins += g; runCoins += g; lastCoinMilestone = ms; saveProgress(); }
+    }
+    function drawWheel(x, y, r) {
+        ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#888"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-roadOffset * 0.1); ctx.strokeStyle = "#bbb"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-r + 4, 0); ctx.lineTo(r - 4, 0); ctx.moveTo(0, -r + 4); ctx.lineTo(0, r - 4); ctx.stroke(); ctx.restore();
+    }
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        buildings.forEach(b => {
+            ctx.fillStyle = "#16213e"; ctx.fillRect(b.x, groundY - 10 - b.h, b.w, b.h);
+            ctx.fillStyle = "rgba(255, 215, 0, 0.25)";
+            for (let wy = groundY - 28 - b.h; wy < groundY - 24; wy += 24) for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 20) ctx.fillRect(wx, wy, 8, 12);
+        });
+        if (pedestrian) {
+            const px = pedestrian.x, py = groundY - 10; ctx.save();
+            if (pedestrian.dodged) ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = "#ff6b81"; ctx.lineWidth = 5; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(px, py - 22); ctx.lineTo(px - 8, py); ctx.moveTo(px, py - 22); ctx.lineTo(px + 8, py); ctx.stroke();
+            ctx.strokeStyle = "#1e90ff"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(px, py - 45); ctx.lineTo(px, py - 22); ctx.stroke();
+            ctx.fillStyle = "#feca57"; ctx.beginPath(); ctx.arc(px, py - 54, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        ctx.fillStyle = "#222"; ctx.fillRect(0, groundY - 10, canvas.width, 20);
+        ctx.strokeStyle = "#00f2fe"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, groundY - 10); ctx.lineTo(canvas.width, groundY - 10); ctx.stroke();
+        ctx.strokeStyle = currentWind.color || "rgba(0, 242, 254, 0.35)"; ctx.lineWidth = 2;
+        windParticles.forEach(p => { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.len, p.y); ctx.stroke(); });
+        if (vehicleMode === "moto") {
+      ctx.save(); ctx.translate(220, groundY - 14); ctx.rotate((-angle * Math.PI) / 180);
+      drawWheel(0, 0, 30); drawWheel(135, 0, 30);
+      ctx.strokeStyle = "#888"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22, -16); ctx.stroke();
+      if (holdUp) { ctx.fillStyle = "#ffa502"; ctx.beginPath(); ctx.moveTo(-22, -16); ctx.lineTo(-48 - Math.random() * 18, -22); ctx.lineTo(-42 - Math.random() * 14, -8); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = "#333"; ctx.fillRect(35, -24, 48, 24);
+      ctx.strokeStyle = "#c8d6e5"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(135, 0); ctx.lineTo(100, -58); ctx.stroke();
+      ctx.fillStyle = scooterColor; ctx.beginPath(); ctx.moveTo(5, -34); ctx.lineTo(48, -32); ctx.lineTo(75, -52); ctx.lineTo(112, -46); ctx.lineTo(102, -20); ctx.lineTo(40, -22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.fillRect(14, -38, 36, 8);
+      ctx.fillStyle = "#fff"; ctx.fillRect(92, -60, 18, 6);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(50, -8); ctx.lineTo(62, -26); ctx.lineTo(34, -36); ctx.stroke();
+      const sX = 44 - angle * 0.22, sY = -86;
+      ctx.strokeStyle = "#e84393"; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(34, -36); ctx.lineTo(sX, sY); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(sX, sY); ctx.lineTo(76, -68); ctx.lineTo(98, -58); ctx.stroke();
+      ctx.fillStyle = scooterColor; ctx.beginPath(); ctx.arc(sX + 3, sY - 18, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.fillRect(sX + 8, sY - 23, 12, 8); ctx.restore();
+    } else if (vehicleMode === "bike") {
+      ctx.save(); ctx.translate(220, groundY - 12); ctx.rotate((-angle * Math.PI) / 180);
+      drawWheel(0, 0, 28); drawWheel(125, 0, 28);
+      ctx.strokeStyle = scooterColor; ctx.lineWidth = 6; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(45, 0); ctx.lineTo(95, -42); ctx.lineTo(32, -42); ctx.closePath();
+      ctx.moveTo(45, 0); ctx.lineTo(28, -55); ctx.moveTo(95, -42); ctx.lineTo(125, 0); ctx.moveTo(95, -42); ctx.lineTo(90, -62); ctx.stroke();
+      ctx.fillStyle = "#111"; ctx.fillRect(16, -59, 24, 7);
+      ctx.fillStyle = scooterColor; ctx.fillRect(80, -65, 22, 6);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(45, 8); ctx.lineTo(48, -28); ctx.lineTo(28, -55); ctx.moveTo(42, -8); ctx.lineTo(54, -32); ctx.lineTo(28, -55); ctx.stroke();
+      const sX = 36 - angle * 0.25, sY = -102;
+      ctx.strokeStyle = "#e84393"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(28, -55); ctx.lineTo(sX, sY); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(sX, sY); ctx.lineTo(68, -80); ctx.lineTo(90, -62); ctx.stroke();
+      ctx.fillStyle = "#feca57"; ctx.beginPath(); ctx.arc(sX + 2, sY - 20, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = scooterColor; ctx.beginPath(); ctx.arc(sX + 2, sY - 22, 15, Math.PI, 0); ctx.fill(); ctx.fillRect(sX + 2, sY - 24, 22, 5); ctx.restore();
+    } else {
+      ctx.save(); ctx.translate(220, groundY); ctx.rotate((-angle * Math.PI) / 180);
+      ctx.fillStyle = scooterColor; ctx.fillRect(0, -5, 110, 10);
+      ctx.strokeStyle = "#c8d6e5"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(100, 2); ctx.lineTo(92, -95); ctx.stroke();
+      ctx.fillStyle = scooterColor; ctx.fillRect(82, -98, 20, 7); drawWheel(0, 0, 16); drawWheel(110, 0, 16);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(25, -5); ctx.lineTo(35, -45); ctx.lineTo(45, -75); ctx.moveTo(65, -5); ctx.lineTo(55, -45); ctx.lineTo(45, -75); ctx.stroke();
+      const sX = 35 - angle * 0.25, sY = -125;
+      ctx.strokeStyle = "#e84393"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(45, -75); ctx.lineTo(sX, sY); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(sX, sY); ctx.lineTo(75, -105); ctx.lineTo(92, -95); ctx.stroke();
+      ctx.fillStyle = "#feca57"; ctx.beginPath(); ctx.arc(sX + 2, sY - 20, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = scooterColor; ctx.beginPath(); ctx.arc(sX + 2, sY - 22, 15, Math.PI, 0); ctx.fill(); ctx.fillRect(sX + 2, sY - 24, 22, 5); ctx.restore();
+    }
+  }
+
+  function loop() { update(); draw(); requestAnimationFrame(loop); }
+    loop();
+</script>
+</body>
+</html>
