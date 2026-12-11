@@ -36,7 +36,7 @@
 <body>
     <div class="top-bar">
         <button id="btnPause" class="top-btn">⏸ ПАУЗА</button>
-        <button id="btnMode" class="top-btn">🛴 САМОКАТ</button>
+        <button id="btnMode" style="display:none !important;" class="top-btn">🛴 САМОКАТ</button>
         <button id="btnSnd" class="top-btn" style="background:#57606f;color:#fff;">🔊</button>
         <button id="btnShop" class="top-btn">🛒 МАГАЗИН</button>
     </div>
@@ -63,7 +63,15 @@
         <button id="btnDown" class="ctrl-btn">ВНИЗ [S / ↓]</button>
         <button id="btnUp" class="ctrl-btn">ВВЕРХ [W / ↑]</button>
     </div>
-    <div id="shopModal">
+    <div id="pauseOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:20;align-items:center;justify-content:center;">
+    <div style="background:#1e272e;border:2px solid #00f2fe;border-radius:16px;padding:20px;width:90%;max-width:340px;display:flex;flex-direction:column;gap:14px;text-align:center;color:#fff;">
+        <h2 style="margin:0;color:#00f2fe;">⏸ ПАУЗА</h2>
+        <div style="font-size:14px;color:#ccc;">Выбор транспорта (начнётся новый забег):</div>
+        <button id="pauseModeBtn" style="padding:14px;font-size:16px;font-weight:bold;border-radius:10px;border:none;cursor:pointer;">🛴 САМОКАТ</button>
+        <button id="btnResumeGame" style="padding:14px;font-size:16px;font-weight:bold;border-radius:10px;border:none;background:#10b981;color:#fff;cursor:pointer;">▶ ПРОДОЛЖИТЬ</button>
+    </div>
+</div>
+<div id="shopModal">
         <div class="shop-box">
             <h3>🛒 Магазин (🪙 <span id="shopCoins">0</span>)</h3>
             <div class="shop-item">
@@ -182,11 +190,40 @@ function saveProgress() {
         saveProgress(); vehicleMode = modesList[(idx + 1) % modesList.length].id;
         loadProgress(); if (isShopOpen) updateShopUI(); document.getElementById('btnRestart').click();
     };
-    pauseModal.onclick = () => {
-        if (isGameOver || isShopOpen) return;
-        isPaused = !isPaused;
-        pauseModal.textContent = isPaused ? "▶️ ИГРАТЬ" : "⏸ ПАУЗА";
+    const pauseOverlay = document.getElementById("pauseOverlay");
+const pauseModeBtn = document.getElementById("pauseModeBtn");
+const btnResumeGame = document.getElementById("btnResumeGame");
+
+function syncPauseModeBtn() {
+    const m = modesList.find(x => x.id === vehicleMode) || modesList[0];
+    if (pauseModeBtn) { pauseModeBtn.textContent = m.label; pauseModeBtn.style.background = m.bg; pauseModeBtn.style.color = m.col; }
+}
+
+pauseModal.onclick = () => {
+    if (isGameOver || isShopOpen) return;
+    isPaused = !isPaused;
+    pauseModal.textContent = isPaused ? "▶ ИГРАТЬ" : "⏸ ПАУЗА";
+    if (pauseOverlay) { syncPauseModeBtn(); pauseOverlay.style.display = isPaused ? "flex" : "none"; }
+};
+
+if (btnResumeGame) {
+    btnResumeGame.onclick = () => { isPaused = false; pauseModal.textContent = "⏸ ПАУЗА"; pauseOverlay.style.display = "none"; };
+}
+
+if (pauseModeBtn) {
+    pauseModeBtn.onclick = () => {
+        const idx = modesList.findIndex(x => x.id === vehicleMode);
+        saveProgress();
+        vehicleMode = modesList[(idx + 1) % modesList.length].id;
+        loadProgress();
+        syncPauseModeBtn();
+        if (isShopOpen) updateShopUI();
+        isPaused = false;
+        pauseModal.textContent = "⏸ ПАУЗА";
+        pauseOverlay.style.display = "none";
+        document.getElementById('btnRestart').click();
     };
+}
     function updateShopUI() {
         shopCoinsEl.textContent = totalCoins;
         multValEl.textContent = coinMultiplier;
