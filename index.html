@@ -85,6 +85,14 @@
             <button id="btnCloseShop" style="background:#ff4757;color:#fff;padding:10px;border:none;border-radius:10px;font-weight:bold;">ЗАКРЫТЬ</button>
         </div>
     </div>
+    <div id="tutModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);flex-direction:column;align-items:center;justify-content:center;z-index:40;padding:18px;text-align:center;">
+        <div class="shop-box" style="border-color:#2ed573;gap:14px;">
+            <div id="tutStepBadge" style="color:#00f2fe;font-weight:bold;font-size:14px;">ШАГ 1 ИЗ 4</div>
+            <h3 id="tutTitle" style="font-size:22px;color:#ffd700;"></h3>
+            <p id="tutText" style="font-size:16px;line-height:1.45;color:#f1f2f6;"></p>
+            <button id="btnTutNext" style="background:#2ed573;color:#000;padding:14px;border:none;border-radius:12px;font-weight:900;font-size:18px;cursor:pointer;">ДАЛЕЕ →</button>
+        </div>
+    </div>
 <script>
     const canvas = document.getElementById("game"), ctx = canvas.getContext("2d"), groundY = 272;
     const scoreEl = document.getElementById("score"), distEl = document.getElementById("dist"), bestEl = document.getElementById("best"), coinsEl = document.getElementById("coins"), statusEl = document.getElementById("status");
@@ -351,6 +359,28 @@
         if (e.code === "ArrowUp" || e.code === "KeyW") holdUp = false;
         if (e.code === "ArrowDown" || e.code === "KeyS") holdDown = false;
     });
+        const tutSteps = [
+        { t: "🏍️ Как делать вилли", d: "Зажимай ВВЕРХ (или W / ↑ на ПК), чтобы поднять переднее колесо. Чем выше угол — тем больше очков (2x и 3x). Не завались назад (90°) и удерживай баланс кнопкой ВНИЗ (S / ↓)!" },
+        { t: "🚶 Осторожно, прохожие!", d: "Когда на дорогу выходит прохожий, время замедляется. Опусти переднее колесо на землю и нажми «ОБЪЕХАТЬ» (или Пробел на ПК), чтобы не сбить его!" },
+        { t: "🌪️ Ветер и ТОРНАДО", d: "При обычном ветре опустись на два колеса, чтобы не сдуло. А после 4 км появляется ТОРНАДО — жми «🌪️ УСТОЯТЬ» (или Пробел), иначе снесёт!" },
+        { t: "🛒 Монеты и транспорт", d: "За каждые 100 очков ты получаешь монеты 🪙. Трать их в Магазине на множитель и скины — у Самоката, Велосипеда и Мотоцикла своя прокачка!" }
+    ];
+    let tutIdx = 0;
+    const tutModal = document.getElementById("tutModal"), tutTitle = document.getElementById("tutTitle"), tutText = document.getElementById("tutText"), tutStepBadge = document.getElementById("tutStepBadge"), btnTutNext = document.getElementById("btnTutNext");
+    function renderTut() {
+        tutStepBadge.textContent = "ОБУЧЕНИЕ: ШАГ " + (tutIdx + 1) + " ИЗ " + tutSteps.length;
+        tutTitle.textContent = tutSteps[tutIdx].t;
+        tutText.textContent = tutSteps[tutIdx].d;
+        btnTutNext.textContent = tutIdx === tutSteps.length - 1 ? "ПОЕХАЛИ! 🚀" : "ДАЛЕЕ →";
+    }
+    if (!localStorage.getItem("pro_tut_done")) {
+        isShopOpen = true; renderTut(); tutModal.style.display = "flex";
+    }
+    btnTutNext.onclick = () => {
+        tutIdx++;
+        if (tutIdx < tutSteps.length) renderTut();
+        else { localStorage.setItem("pro_tut_done", "1"); tutModal.style.display = "none"; isShopOpen = false; }
+    };
     function loop() { update(); draw(); requestAnimationFrame(loop); }
     loop();
 </script>
